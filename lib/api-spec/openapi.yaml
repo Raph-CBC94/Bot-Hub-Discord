@@ -3,20 +3,27 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Discord Bot Dashboard API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: bot
+    description: Bot stats and info
+  - name: guilds
+    description: Guild management
+  - name: moderation
+    description: Moderation logs and warnings
+  - name: giveaways
+    description: Giveaway management
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +31,458 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /bot/stats:
+    get:
+      operationId: getBotStats
+      tags: [bot]
+      summary: Get bot statistics
+      responses:
+        "200":
+          description: Bot statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BotStats"
+
+  /guilds:
+    get:
+      operationId: listGuilds
+      tags: [guilds]
+      summary: List all guilds the bot is in
+      responses:
+        "200":
+          description: List of guilds
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Guild"
+
+  /guilds/{guildId}:
+    get:
+      operationId: getGuild
+      tags: [guilds]
+      summary: Get guild details
+      parameters:
+        - name: guildId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Guild details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Guild"
+        "404":
+          description: Not found
+
+  /guilds/{guildId}/config:
+    get:
+      operationId: getGuildConfig
+      tags: [guilds]
+      summary: Get guild configuration
+      parameters:
+        - name: guildId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Guild config
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GuildConfig"
+    patch:
+      operationId: updateGuildConfig
+      tags: [guilds]
+      summary: Update guild configuration
+      parameters:
+        - name: guildId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GuildConfigUpdate"
+      responses:
+        "200":
+          description: Updated config
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GuildConfig"
+
+  /guilds/{guildId}/warnings:
+    get:
+      operationId: listWarnings
+      tags: [moderation]
+      summary: List warnings for a guild
+      parameters:
+        - name: guildId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of warnings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Warning"
+
+  /guilds/{guildId}/mod-logs:
+    get:
+      operationId: listModLogs
+      tags: [moderation]
+      summary: List moderation logs for a guild
+      parameters:
+        - name: guildId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Moderation log entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ModLog"
+
+  /guilds/{guildId}/giveaways:
+    get:
+      operationId: listGiveaways
+      tags: [giveaways]
+      summary: List giveaways for a guild
+      parameters:
+        - name: guildId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of giveaways
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Giveaway"
+    post:
+      operationId: createGiveaway
+      tags: [giveaways]
+      summary: Create a new giveaway
+      parameters:
+        - name: guildId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GiveawayInput"
+      responses:
+        "201":
+          description: Created giveaway
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Giveaway"
+
+  /guilds/{guildId}/giveaways/{giveawayId}/end:
+    post:
+      operationId: endGiveaway
+      tags: [giveaways]
+      summary: End a giveaway and pick winners
+      parameters:
+        - name: guildId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: giveawayId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Ended giveaway
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Giveaway"
+
+  /guilds/{guildId}/giveaways/{giveawayId}/reroll:
+    post:
+      operationId: rerollGiveaway
+      tags: [giveaways]
+      summary: Reroll giveaway winners
+      parameters:
+        - name: guildId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: giveawayId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Rerolled giveaway
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Giveaway"
+
+  /guilds/{guildId}/stats:
+    get:
+      operationId: getGuildStats
+      tags: [guilds]
+      summary: Get guild activity stats (member count, actions, etc.)
+      parameters:
+        - name: guildId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Guild stats summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GuildStats"
+
 components:
   schemas:
     HealthStatus:
       type: object
+      required: [status]
       properties:
         status:
           type: string
-      required:
-        - status
 
+    BotStats:
+      type: object
+      required: [guildCount, userCount, uptime, ping, commandsRun, status]
+      properties:
+        guildCount:
+          type: integer
+        userCount:
+          type: integer
+        uptime:
+          type: integer
+          description: Uptime in seconds
+        ping:
+          type: integer
+          description: Ping in ms
+        commandsRun:
+          type: integer
+        status:
+          type: string
+
+    Guild:
+      type: object
+      required: [id, name, memberCount, icon]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        memberCount:
+          type: integer
+        icon:
+          type: ["string", "null"]
+        joinedAt:
+          type: ["string", "null"]
+
+    GuildConfig:
+      type: object
+      required: [guildId, prefix, language]
+      properties:
+        guildId:
+          type: string
+        prefix:
+          type: string
+        language:
+          type: string
+        modLogChannelId:
+          type: ["string", "null"]
+        welcomeChannelId:
+          type: ["string", "null"]
+        rulesChannelId:
+          type: ["string", "null"]
+        antiRaidEnabled:
+          type: boolean
+        antiRaidThreshold:
+          type: integer
+        antiRaidAction:
+          type: string
+        autoRoleId:
+          type: ["string", "null"]
+        muteRoleId:
+          type: ["string", "null"]
+        rulesMessage:
+          type: ["string", "null"]
+        updatedAt:
+          type: string
+
+    GuildConfigUpdate:
+      type: object
+      properties:
+        prefix:
+          type: string
+        language:
+          type: string
+        modLogChannelId:
+          type: ["string", "null"]
+        welcomeChannelId:
+          type: ["string", "null"]
+        rulesChannelId:
+          type: ["string", "null"]
+        antiRaidEnabled:
+          type: boolean
+        antiRaidThreshold:
+          type: integer
+        antiRaidAction:
+          type: string
+        autoRoleId:
+          type: ["string", "null"]
+        muteRoleId:
+          type: ["string", "null"]
+        rulesMessage:
+          type: ["string", "null"]
+
+    Warning:
+      type: object
+      required: [id, guildId, userId, moderatorId, reason, createdAt]
+      properties:
+        id:
+          type: integer
+        guildId:
+          type: string
+        userId:
+          type: string
+        userTag:
+          type: ["string", "null"]
+        moderatorId:
+          type: string
+        moderatorTag:
+          type: ["string", "null"]
+        reason:
+          type: string
+        createdAt:
+          type: string
+
+    ModLog:
+      type: object
+      required: [id, guildId, userId, moderatorId, action, reason, createdAt]
+      properties:
+        id:
+          type: integer
+        guildId:
+          type: string
+        userId:
+          type: string
+        userTag:
+          type: ["string", "null"]
+        moderatorId:
+          type: string
+        moderatorTag:
+          type: ["string", "null"]
+        action:
+          type: string
+        reason:
+          type: string
+        duration:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    Giveaway:
+      type: object
+      required: [id, guildId, channelId, messageId, prize, winnerCount, hostId, endsAt, status, createdAt]
+      properties:
+        id:
+          type: integer
+        guildId:
+          type: string
+        channelId:
+          type: string
+        messageId:
+          type: string
+        prize:
+          type: string
+        winnerCount:
+          type: integer
+        hostId:
+          type: string
+        hostTag:
+          type: ["string", "null"]
+        winnerIds:
+          type: ["string", "null"]
+        endsAt:
+          type: string
+        status:
+          type: string
+        createdAt:
+          type: string
+
+    GiveawayInput:
+      type: object
+      required: [channelId, prize, winnerCount, hostId, durationMinutes]
+      properties:
+        channelId:
+          type: string
+        prize:
+          type: string
+        winnerCount:
+          type: integer
+        hostId:
+          type: string
+        durationMinutes:
+          type: integer
+
+    GuildStats:
+      type: object
+      required: [totalWarnings, totalBans, totalKicks, totalMutes, activeGiveaways, totalMessages]
+      properties:
+        totalWarnings:
+          type: integer
+        totalBans:
+          type: integer
+        totalKicks:
+          type: integer
+        totalMutes:
+          type: integer
+        activeGiveaways:
+          type: integer
+        totalMessages:
+          type: integer
+        recentActivity:
+          type: array
+          items:
+            $ref: "#/components/schemas/ModLog"
