@@ -1,89 +1,17 @@
-##############################################################
-# Render deployment config — Discord Bot monorepo
-#
-# Three services:
-#   1. discord-bot-api   — Express API + Discord bot (Web Service)
-#   2. discord-dashboard — React admin dashboard     (Static Site)
-#   3. discord-landing   — Landing / marketing page  (Static Site)
-#
-# Required env vars to set in Render dashboard for discord-bot-api:
-#   DISCORD_TOKEN, DISCORD_CLIENT_ID, DATABASE_URL, SESSION_SECRET
-##############################################################
+# Render deployment config
+# Un seul service : la landing page statique
+# Pas de build step — juste du HTML/CSS/JS pur
 
 services:
-  # ─── 1. API + Bot ───────────────────────────────────────────
   - type: web
-    name: discord-bot-api
-    runtime: node
-    region: frankfurt
-    plan: free
-
-    buildCommand: >
-      npm install -g pnpm@9 &&
-      pnpm install --frozen-lockfile &&
-      pnpm run typecheck:libs &&
-      pnpm --filter @workspace/api-server run build
-
-    startCommand: pnpm --filter @workspace/api-server run start
-
-    healthCheckPath: /api/healthz
-
-    envVars:
-      - key: NODE_ENV
-        value: production
-      - key: DISCORD_TOKEN
-        sync: false          # set manually in Render dashboard
-      - key: DISCORD_CLIENT_ID
-        sync: false
-      - key: DATABASE_URL
-        sync: false
-      - key: SESSION_SECRET
-        sync: false
-
-  # ─── 2. Admin Dashboard ─────────────────────────────────────
-  - type: web
-    name: discord-dashboard
+    name: sentinel-landing
     runtime: static
     region: frankfurt
     plan: free
 
-    buildCommand: >
-      npm install -g pnpm@9 &&
-      pnpm install --frozen-lockfile &&
-      pnpm run typecheck:libs &&
-      BASE_PATH=/ pnpm --filter @workspace/discord-dashboard run build
-
-    staticPublishPath: artifacts/discord-dashboard/dist/public
+    staticPublishPath: site
 
     routes:
       - type: rewrite
         source: /*
         destination: /index.html
-
-    envVars:
-      - key: NODE_ENV
-        value: production
-
-  # ─── 3. Landing Page ────────────────────────────────────────
-  - type: web
-    name: discord-landing
-    runtime: static
-    region: frankfurt
-    plan: free
-
-    buildCommand: >
-      npm install -g pnpm@9 &&
-      pnpm install --frozen-lockfile &&
-      pnpm run typecheck:libs &&
-      BASE_PATH=/ pnpm --filter @workspace/landing run build
-
-    staticPublishPath: artifacts/landing/dist/public
-
-    routes:
-      - type: rewrite
-        source: /*
-        destination: /index.html
-
-    envVars:
-      - key: NODE_ENV
-        value: production

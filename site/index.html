@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sentinel — Le bot Discord de commandement absolu</title>
+  <meta name="description" content="Modération avancée, giveaways automatiques, mini-jeux et tableau de bord web. Le bot Discord pour les communautés sérieuses." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #060b14;
+      --bg2:       #0c1422;
+      --card:      #111827;
+      --border:    rgba(255,255,255,.07);
+      --primary:   #3b82f6;
+      --primary2:  #6366f1;
+      --text:      #f1f5f9;
+      --muted:     #64748b;
+      --mono:      'Space Mono', monospace;
+      --sans:      'Inter', sans-serif;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* ── NAV ─────────────────────────────── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 1rem 2rem;
+      background: rgba(6,11,20,.8);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-logo {
+      font-family: var(--mono); font-weight: 700; font-size: .95rem;
+      color: var(--primary); letter-spacing: .05em;
+    }
+    .nav-cta {
+      padding: .5rem 1.25rem;
+      background: var(--primary); color: #fff;
+      border: none; border-radius: 8px;
+      font-size: .875rem; font-weight: 600;
+      cursor: pointer; text-decoration: none;
+      transition: opacity .2s;
+    }
+    .nav-cta:hover { opacity: .85; }
+
+    /* ── HERO ────────────────────────────── */
+    #hero {
+      min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      text-align: center;
+      padding: 6rem 1.5rem 4rem;
+      position: relative;
+      background:
+        radial-gradient(ellipse 80% 60% at 50% -10%, rgba(59,130,246,.15) 0%, transparent 70%),
+        var(--bg);
+    }
+    .grid-bg {
+      position: absolute; inset: 0; pointer-events: none;
+      background-image:
+        linear-gradient(rgba(255,255,255,.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      mask-image: linear-gradient(to bottom, white 0%, transparent 80%);
+      -webkit-mask-image: linear-gradient(to bottom, white 0%, transparent 80%);
+    }
+    .badge {
+      display: inline-flex; align-items: center; gap: .5rem;
+      padding: .35rem .9rem;
+      background: rgba(59,130,246,.1);
+      border: 1px solid rgba(59,130,246,.25);
+      border-radius: 999px;
+      font-family: var(--mono); font-size: .75rem; color: var(--primary);
+      margin-bottom: 2rem;
+    }
+    .badge-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--primary);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%,100% { opacity: 1; }
+      50% { opacity: .4; }
+    }
+    h1 {
+      font-size: clamp(2.5rem, 7vw, 5rem);
+      font-weight: 900; line-height: 1.05;
+      letter-spacing: -.03em;
+      margin-bottom: 1.5rem;
+    }
+    h1 .line1 { color: #e2e8f0; display: block; }
+    h1 .line2 {
+      display: block;
+      background: linear-gradient(135deg, #60a5fa, #818cf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .hero-sub {
+      font-size: clamp(1rem, 2vw, 1.2rem);
+      color: var(--muted); max-width: 600px; margin: 0 auto 2.5rem;
+    }
+    .hero-btns {
+      display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center;
+    }
+    .btn-primary {
+      display: inline-flex; align-items: center; gap: .5rem;
+      padding: .9rem 2rem;
+      background: var(--primary); color: #fff;
+      border-radius: 10px; font-weight: 700; font-size: 1rem;
+      text-decoration: none;
+      box-shadow: 0 0 40px rgba(59,130,246,.3);
+      transition: box-shadow .3s, transform .2s;
+    }
+    .btn-primary:hover { box-shadow: 0 0 60px rgba(59,130,246,.55); transform: translateY(-1px); }
+    .btn-secondary {
+      display: inline-flex; align-items: center; gap: .5rem;
+      padding: .9rem 2rem;
+      background: var(--card); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px;
+      font-weight: 600; font-size: 1rem; text-decoration: none;
+      transition: background .2s, transform .2s;
+    }
+    .btn-secondary:hover { background: #1e293b; transform: translateY(-1px); }
+    .scroll-hint {
+      position: absolute; bottom: 2rem; left: 50%; transform: translateX(-50%);
+      display: flex; flex-direction: column; align-items: center; gap: .5rem;
+      color: var(--muted); font-size: .75rem; letter-spacing: .1em;
+      font-family: var(--mono);
+      animation: bob 2.5s ease-in-out infinite;
+    }
+    .scroll-hint::after {
+      content: ''; display: block;
+      width: 1px; height: 40px;
+      background: linear-gradient(to bottom, var(--muted), transparent);
+    }
+    @keyframes bob { 0%,100%{transform:translateX(-50%) translateY(0)} 50%{transform:translateX(-50%) translateY(6px)} }
+
+    /* ── SECTIONS ────────────────────────── */
+    section { padding: 6rem 1.5rem; }
+    .container { max-width: 1100px; margin: 0 auto; }
+    .section-label {
+      font-family: var(--mono); font-size: .75rem; color: var(--primary);
+      letter-spacing: .15em; text-transform: uppercase; margin-bottom: .75rem;
+    }
+    .section-title {
+      font-size: clamp(1.75rem, 4vw, 2.75rem);
+      font-weight: 800; line-height: 1.1; margin-bottom: 1rem;
+    }
+    .section-sub { color: var(--muted); max-width: 560px; margin-bottom: 3.5rem; }
+
+    /* ── FEATURES ────────────────────────── */
+    #features { background: var(--bg2); }
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.5rem;
+    }
+    .feature-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px; padding: 1.75rem;
+      transition: border-color .3s, transform .3s;
+    }
+    .feature-card:hover { border-color: rgba(59,130,246,.4); transform: translateY(-4px); }
+    .feature-icon {
+      width: 48px; height: 48px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.4rem; margin-bottom: 1rem;
+    }
+    .icon-blue  { background: rgba(59,130,246,.15); }
+    .icon-indig { background: rgba(99,102,241,.15); }
+    .icon-purp  { background: rgba(168,85,247,.15); }
+    .icon-red   { background: rgba(239,68,68,.15); }
+    .icon-green { background: rgba(34,197,94,.15); }
+    .icon-yell  { background: rgba(234,179,8,.15); }
+    .feature-card h3 { font-weight: 700; font-size: 1.1rem; margin-bottom: .5rem; }
+    .feature-card p  { color: var(--muted); font-size: .925rem; line-height: 1.6; }
+
+    /* ── COMMANDS ────────────────────────── */
+    #commands { background: var(--bg); }
+    .commands-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: .75rem;
+    }
+    .cmd-pill {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px; padding: .75rem 1rem;
+      font-family: var(--mono); font-size: .85rem;
+      display: flex; align-items: center; gap: .6rem;
+      transition: border-color .25s;
+    }
+    .cmd-pill:hover { border-color: rgba(99,102,241,.5); }
+    .cmd-slash { color: var(--primary2); font-weight: 700; }
+    .cmd-cat {
+      display: inline-block;
+      padding: .15rem .5rem;
+      border-radius: 5px;
+      font-size: .65rem; font-weight: 700;
+      letter-spacing: .05em;
+      margin-left: auto;
+    }
+    .cat-mod  { background: rgba(239,68,68,.15);  color: #f87171; }
+    .cat-game { background: rgba(34,197,94,.15);  color: #4ade80; }
+    .cat-fun  { background: rgba(234,179,8,.15);  color: #facc15; }
+    .cat-give { background: rgba(168,85,247,.15); color: #c084fc; }
+    .cat-util { background: rgba(59,130,246,.15); color: #60a5fa; }
+
+    /* ── TERMINAL ────────────────────────── */
+    #terminal { background: var(--bg2); }
+    .terminal {
+      background: #020b14;
+      border: 1px solid var(--border);
+      border-radius: 16px; overflow: hidden;
+      max-width: 720px; margin: 0 auto;
+    }
+    .terminal-bar {
+      display: flex; align-items: center; gap: .5rem;
+      padding: .9rem 1.25rem;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+    }
+    .dot { width: 12px; height: 12px; border-radius: 50%; }
+    .dot-r { background: #ef4444; }
+    .dot-y { background: #f59e0b; }
+    .dot-g { background: #22c55e; }
+    .term-title { font-family: var(--mono); font-size: .8rem; color: var(--muted); margin-left: auto; margin-right: auto; }
+    .terminal-body { padding: 1.5rem 1.75rem; font-family: var(--mono); font-size: .875rem; line-height: 2; }
+    .t-prompt { color: var(--primary); }
+    .t-cmd    { color: #f1f5f9; }
+    .t-out    { color: var(--muted); }
+    .t-green  { color: #4ade80; }
+    .t-yellow { color: #facc15; }
+    .t-blue   { color: #60a5fa; }
+    .t-red    { color: #f87171; }
+
+    /* ── STATS ───────────────────────────── */
+    #stats { background: var(--bg); }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 1.5rem;
+    }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px; padding: 2rem 1.5rem;
+      text-align: center;
+    }
+    .stat-num {
+      font-family: var(--mono); font-size: 2.5rem; font-weight: 700;
+      background: linear-gradient(135deg, #60a5fa, #818cf8);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .stat-label { color: var(--muted); font-size: .875rem; margin-top: .25rem; }
+
+    /* ── CTA ─────────────────────────────── */
+    #cta {
+      background: var(--bg2);
+      text-align: center; padding: 6rem 1.5rem;
+    }
+    #cta h2 {
+      font-size: clamp(1.75rem, 4vw, 3rem);
+      font-weight: 900; margin-bottom: 1rem;
+    }
+    #cta p { color: var(--muted); margin-bottom: 2.5rem; max-width: 480px; margin-left: auto; margin-right: auto; }
+
+    /* ── FOOTER ──────────────────────────── */
+    footer {
+      padding: 2rem 1.5rem;
+      border-top: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 1rem;
+      font-family: var(--mono); font-size: .8rem; color: var(--muted);
+    }
+
+    /* ── REVEAL ANIMATION ────────────────── */
+    .reveal { opacity: 0; transform: translateY(30px); transition: opacity .6s ease, transform .6s ease; }
+    .reveal.visible { opacity: 1; transform: none; }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <span class="nav-logo">// SENTINEL</span>
+  <a class="nav-cta" href="https://discord.com/oauth2/authorize?client_id=1526703273283944679&permissions=8&scope=bot+applications.commands" target="_blank" rel="noopener">
+    Ajouter au serveur
+  </a>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="grid-bg"></div>
+  <div class="container" style="position:relative;z-index:1">
+    <div class="badge">
+      <span class="badge-dot"></span>
+      SYSTEM ONLINE // V 2.4.0
+    </div>
+    <h1>
+      <span class="line1">Commandement absolu.</span>
+      <span class="line2">Zero compromis.</span>
+    </h1>
+    <p class="hero-sub">
+      Le centre de contrôle ultime pour les communautés Discord sérieuses.
+      Modération avancée, giveaways automatiques, mini-jeux et tableau de bord web complet.
+    </p>
+    <div class="hero-btns">
+      <a class="btn-primary" href="https://discord.com/oauth2/authorize?client_id=1526703273283944679&permissions=8&scope=bot+applications.commands" target="_blank" rel="noopener">
+        Ajouter au serveur →
+      </a>
+      <a class="btn-secondary" href="#features">
+        Voir les fonctionnalités
+      </a>
+    </div>
+  </div>
+  <div class="scroll-hint">SCROLL</div>
+</section>
+
+<!-- FEATURES -->
+<section id="features">
+  <div class="container">
+    <p class="section-label reveal">Capacités</p>
+    <h2 class="section-title reveal">Tout ce dont votre serveur a besoin</h2>
+    <p class="section-sub reveal">Six modules puissants pour garder votre communauté protégée, engagée et animée.</p>
+    <div class="features-grid">
+      <div class="feature-card reveal">
+        <div class="feature-icon icon-blue">🛡️</div>
+        <h3>Modération complète</h3>
+        <p>Ban, kick, mute, warn, clear — avec journalisation automatique et notifications DM. Votre équipe de modération armée jusqu'aux dents.</p>
+      </div>
+      <div class="feature-card reveal">
+        <div class="feature-icon icon-red">🚨</div>
+        <h3>Anti-Raid & Anti-Spam</h3>
+        <p>Détection automatique des jointures massives et des messages répétitifs. Le bot agit avant que vous n'ayez à le faire.</p>
+      </div>
+      <div class="feature-card reveal">
+        <div class="feature-icon icon-purp">🎁</div>
+        <h3>Giveaways avancés</h3>
+        <p>Créez des giveaways avec minuterie, tirage automatique des gagnants et reroll en un slash command.</p>
+      </div>
+      <div class="feature-card reveal">
+        <div class="feature-icon icon-green">🎮</div>
+        <h3>Mini-jeux</h3>
+        <p>Pierre-Papier-Ciseaux, devine le nombre, trivia — gardez vos membres actifs avec des jeux intégrés.</p>
+      </div>
+      <div class="feature-card reveal">
+        <div class="feature-icon icon-yell">📢</div>
+        <h3>Annonces & Embeds</h3>
+        <p>Sondages, annonces stylisées, embeds personnalisés avec couleur, image et footer. Vos messages ont de la gueule.</p>
+      </div>
+      <div class="feature-card reveal">
+        <div class="feature-icon icon-indig">⚙️</div>
+        <h3>Tableau de bord web</h3>
+        <p>Configurez tout depuis une interface web moderne — préfixe, rôles, channels, anti-raid — sans toucher à Discord.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- COMMANDS -->
+<section id="commands">
+  <div class="container">
+    <p class="section-label reveal">Slash Commands</p>
+    <h2 class="section-title reveal">20 commandes prêtes à l'emploi</h2>
+    <p class="section-sub reveal">Toutes enregistrées globalement. Disponibles immédiatement après l'invitation.</p>
+    <div class="commands-grid">
+      <div class="cmd-pill reveal"><span class="cmd-slash">/</span>ban <span class="cmd-cat cat-mod">MOD</span></div>
+      <div class="cmd-pill reveal"><span class="cmd-slash">/</span>kick <span class="cmd-cat cat-mod">MOD</span></div>
+      <div class="cmd-pill reveal"><span class="cmd-slash">/</span>mute <span class="cmd-cat cat-mod">MOD</span></div>
+      <div class="cmd-pill reveal"><span class="cmd-slash">/</span>unmute <span class="cmd-cat cat-mod">MOD</span></div>
+      <div class="cmd-pill reveal"><span class="cmd-slash">/</span>warn <span class="cmd-cat cat-mod">MOD</span></div>
+      <div class="cmd-pill reveal"><span class="cmd-slash">/</span>clear <span class="cmd-cat cat-mod">MOD</span></div>
+      <div class="cmd-pill reveal"><span class="cmd-slash">/</span>slowmode <span class="cmd-cat cat-mod">MOD</span></div>
+      <div class="cmd-pill reveal"><span class="cmd-slash">/</span>lock <span class="cmd-cat cat-mod">MOD</span></div>
+      <div class="cmd-pill reveal"><span class="cmd-slash">/</span>userinfo <span class="cmd-cat cat-mod">MOD</span></div>
+      <div class="cmd-pill reveal"><span class="cmd-slash">/</span>giveaway <span class="cmd-cat cat-give">GIVE</span></div>
+      <div class="cmd-pill reveal"><span class="cmd-slash">/</span>poll <span class="cmd-cat cat-fun">FUN</span></div>
+      <div class="cmd-pill reveal"><span class="cmd-slash">/</span>announce <span class="cmd-cat cat-fun">FUN</span></div>
+      <div class="cmd-pill reveal"><span class="cmd-slash">/</span>embed <span class="cmd-cat cat-fun">FUN</span></div>
+      <div class="cmd-pill reveal"><span class="cmd-slash">/</span>rps <span class="cmd-cat cat-game">GAME</span></div>
+      <div class="cmd-pill reveal"><span class="cmd-slash">/</span>guess <span class="cmd-cat cat-game">GAME</span></div>
+      <div class="cmd-pill reveal"><span class="cmd-slash">/</span>trivia <span class="cmd-cat cat-game">GAME</span></div>
+      <div class="cmd-pill reveal"><span class="cmd-slash">/</span>rules <span class="cmd-cat cat-util">UTIL</span></div>
+      <div class="cmd-pill reveal"><span class="cmd-slash">/</span>ping <span class="cmd-cat cat-util">UTIL</span></div>
+      <div class="cmd-pill reveal"><span class="cmd-slash">/</span>serverinfo <span class="cmd-cat cat-util">UTIL</span></div>
+      <div class="cmd-pill reveal"><span class="cmd-slash">/</span>help <span class="cmd-cat cat-util">UTIL</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- TERMINAL -->
+<section id="terminal">
+  <div class="container">
+    <p class="section-label reveal" style="text-align:center">En action</p>
+    <h2 class="section-title reveal" style="text-align:center">Precision à chaque commande</h2>
+    <div class="terminal reveal">
+      <div class="terminal-bar">
+        <span class="dot dot-r"></span>
+        <span class="dot dot-y"></span>
+        <span class="dot dot-g"></span>
+        <span class="term-title">sentinel-bot — audit-log</span>
+      </div>
+      <div class="terminal-body">
+        <div><span class="t-prompt">$</span> <span class="t-cmd">/ban @User#1234 raison:"Spam répété"</span></div>
+        <div><span class="t-green">✓</span> <span class="t-out">Utilisateur banni · ID 9182736450 · Log #472</span></div>
+        <br>
+        <div><span class="t-prompt">$</span> <span class="t-cmd">/giveaway creer prize:"Nitro 1 mois" duree:60 gagnants:1</span></div>
+        <div><span class="t-blue">◈</span> <span class="t-out">Giveaway actif · #giveaways · Fin dans 60 min</span></div>
+        <br>
+        <div><span class="t-prompt">$</span> <span class="t-cmd">/warn @User#5678 raison:"Langage inapproprié"</span></div>
+        <div><span class="t-yellow">⚠</span> <span class="t-out">Avertissement 2/3 · DM envoyé · Log #473</span></div>
+        <br>
+        <div><span class="t-prompt">$</span> <span class="t-cmd">/clear 50</span></div>
+        <div><span class="t-green">✓</span> <span class="t-out">50 messages supprimés · #general</span></div>
+        <br>
+        <div><span class="t-red">⚡</span> <span class="t-out">ANTI-RAID · 8 jointures en 10s · Mode défensif activé</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STATS -->
+<section id="stats">
+  <div class="container">
+    <div class="stats-grid">
+      <div class="stat-card reveal">
+        <div class="stat-num">20</div>
+        <div class="stat-label">Slash Commands</div>
+      </div>
+      <div class="stat-card reveal">
+        <div class="stat-num">6</div>
+        <div class="stat-label">Modules actifs</div>
+      </div>
+      <div class="stat-card reveal">
+        <div class="stat-num">&lt;1s</div>
+        <div class="stat-label">Temps de réponse</div>
+      </div>
+      <div class="stat-card reveal">
+        <div class="stat-num">24/7</div>
+        <div class="stat-label">Disponibilité</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section id="cta">
+  <div class="container">
+    <p class="section-label reveal">Prêt ?</p>
+    <h2 class="reveal">Prenez le contrôle de votre serveur</h2>
+    <p class="reveal">Un clic suffit. Le bot rejoint votre serveur, enregistre les 20 commandes et est opérationnel en quelques secondes.</p>
+    <a class="btn-primary reveal" href="https://discord.com/oauth2/authorize?client_id=1526703273283944679&permissions=8&scope=bot+applications.commands" target="_blank" rel="noopener" style="display:inline-flex">
+      Ajouter Sentinel maintenant →
+    </a>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <span>// SENTINEL — Bot Discord</span>
+  <span>Construit avec discord.js &amp; Node.js</span>
+</footer>
+
+<script>
+  // Scroll reveal
+  const observer = new IntersectionObserver(
+    (entries) => entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); }),
+    { threshold: 0.1 }
+  );
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+</script>
+</body>
+</html>
